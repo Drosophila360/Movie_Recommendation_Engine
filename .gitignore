@@ -1,0 +1,8 @@
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.DS_Store
+users.dat
+ratings.dat
+movies.dat
+user_audit_metadata.csv
