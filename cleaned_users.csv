@@ -92,7 +92,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 91,M,35,7,07650,35-44,Executive/Managerial,Palisades Park,NJ
 92,F,18,4,44243,18-24,College/Grad Student,Kent,OH
 93,M,25,17,95825,25-34,Technician/Engineer,Sacramento,CA
-94,M,25,17,28601,25-34,Technician/Engineer,Hickory,NC
 95,M,45,0,98201,45-49,Other / Not Specified,Everett,WA
 96,F,25,16,78028,25-34,Self-Employed,Kerrville,TX
 97,F,35,3,66210,35-44,Clerical/Admin,Overland Park,KS
@@ -533,7 +532,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 532,M,25,7,94301,25-34,Executive/Managerial,Palo Alto,CA
 533,M,25,12,27514,25-34,Programmer,Chapel Hill,NC
 534,M,25,15,55902,25-34,Scientist,Rochester,MN
-535,M,35,6,95370,35-44,Doctor/Health Care,Sonora,CA
 536,M,25,20,01267,25-34,Writer,Williamstown,MA
 537,M,45,14,07704,45-49,Sales/Marketing,Fair Haven,NJ
 538,M,56,16,95407,56+,Self-Employed,Santa Rosa,CA
@@ -1450,7 +1448,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 1449,M,35,20,17112,35-44,Writer,Harrisburg,PA
 1450,M,18,4,94704,18-24,College/Grad Student,Berkeley,CA
 1451,M,35,20,90012,35-44,Writer,Los Angeles,CA
-1452,F,56,13,90732,56+,Retired,San Pedro,CA
 1453,M,25,14,19444,25-34,Sales/Marketing,Lafayette Hill,PA
 1454,M,18,4,93117,18-24,College/Grad Student,Goleta,CA
 1455,F,45,0,92126,45-49,Other / Not Specified,San Diego,CA
@@ -1711,7 +1708,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 1710,M,18,0,94530,18-24,Other / Not Specified,El Cerrito,CA
 1711,F,18,4,30134,18-24,College/Grad Student,Douglasville,GA
 1712,M,25,0,73003,25-34,Other / Not Specified,Edmond,OK
-1713,M,25,0,47421,25-34,Other / Not Specified,Bedford,IN
 1714,M,25,17,43212,25-34,Technician/Engineer,Columbus,OH
 1715,M,25,16,53406,25-34,Self-Employed,Racine,WI
 1716,M,25,0,43229,25-34,Other / Not Specified,Columbus,OH
@@ -2035,7 +2031,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 2034,F,45,2,01851,45-49,Artist,Lowell,MA
 2035,F,18,0,45212,18-24,Other / Not Specified,Cincinnati,OH
 2036,F,25,14,90046,25-34,Sales/Marketing,Los Angeles,CA
-2037,M,56,14,02468,56+,Sales/Marketing,Waban,MA
 2038,F,45,1,33301,45-49,Academic/Educator,Fort Lauderdale,FL
 2039,M,50,16,60060,50-55,Self-Employed,Mundelein,IL
 2040,F,25,7,02494,25-34,Executive/Managerial,Needham Heights,MA
@@ -2379,7 +2374,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 2378,M,25,3,75150,25-34,Clerical/Admin,Mesquite,TX
 2379,M,18,18,13045,18-24,Tradesman/Craftsman,Cortland,NY
 2380,M,25,4,22903,25-34,College/Grad Student,Charlottesville,VA
-2381,F,35,9,13066,35-44,Homemaker,Fayetteville,NY
 2382,M,50,13,59715,50-55,Retired,Bozeman,MT
 2383,F,25,14,95125,25-34,Sales/Marketing,San Jose,CA
 2384,M,35,17,62034,35-44,Technician/Engineer,Glen Carbon,IL
@@ -2528,7 +2522,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 2527,M,35,15,36109,35-44,Scientist,Montgomery,AL
 2528,M,56,0,37922,56+,Other / Not Specified,Knoxville,TN
 2529,F,35,9,95903,35-44,Homemaker,Beale Afb,CA
-2530,M,18,0,42420,18-24,Other / Not Specified,Henderson,KY
 2531,F,45,7,52003,45-49,Executive/Managerial,Dubuque,IA
 2532,F,56,13,37917,56+,Retired,Knoxville,TN
 2533,F,25,3,49423,25-34,Clerical/Admin,Holland,MI
@@ -2671,7 +2664,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 2670,M,35,6,94598,35-44,Doctor/Health Care,Walnut Creek,CA
 2671,F,35,12,54220,35-44,Programmer,Manitowoc,WI
 2672,M,35,7,04096,35-44,Executive/Managerial,Yarmouth,ME
-2673,M,35,7,77040,35-44,Executive/Managerial,Houston,TX
 2674,M,25,4,94110,25-34,College/Grad Student,San Francisco,CA
 2675,M,35,18,98664,35-44,Tradesman/Craftsman,Vancouver,WA
 2676,M,56,20,78731,56+,Writer,Austin,TX
@@ -2928,7 +2920,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 2927,M,25,12,24060,25-34,Programmer,Blacksburg,VA
 2928,M,25,2,90068,25-34,Artist,Los Angeles,CA
 2929,M,18,2,60614,18-24,Artist,Chicago,IL
-2930,M,50,17,45420,50-55,Technician/Engineer,Dayton,OH
 2931,M,18,4,16803,18-24,College/Grad Student,State College,PA
 2932,M,25,12,55346,25-34,Programmer,Eden Prairie,MN
 2933,M,35,11,32082,35-44,Lawyer,Ponte Vedra Beach,FL
@@ -3186,7 +3177,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 3185,M,18,7,55337,18-24,Executive/Managerial,Burnsville,MN
 3186,M,50,1,92122,50-55,Academic/Educator,San Diego,CA
 3187,M,35,12,32935,35-44,Programmer,Melbourne,FL
-3188,M,56,13,55344,56+,Retired,Eden Prairie,MN
 3189,M,25,16,90292,25-34,Self-Employed,Marina Del Rey,CA
 3190,M,1,17,97062,Under 18,Technician/Engineer,Tualatin,OR
 3191,M,25,12,27707,25-34,Programmer,Durham,NC
@@ -3220,7 +3210,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 3219,F,18,4,54302,18-24,College/Grad Student,Green Bay,WI
 3220,M,35,7,54016,35-44,Executive/Managerial,Hudson,WI
 3221,M,25,0,19106,25-34,Other / Not Specified,Philadelphia,PA
-3222,M,35,7,10583,35-44,Executive/Managerial,Scarsdale,NY
 3223,M,25,20,10014,25-34,Writer,New York,NY
 3224,F,25,14,93428,25-34,Sales/Marketing,Cambria,CA
 3225,M,18,0,15237,18-24,Other / Not Specified,Pittsburgh,PA
@@ -3232,7 +3221,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 3231,M,25,7,55112,25-34,Executive/Managerial,Saint Paul,MN
 3232,M,35,12,92821,35-44,Programmer,Brea,CA
 3233,M,50,2,60660,50-55,Artist,Chicago,IL
-3234,F,1,0,90012,Under 18,Other / Not Specified,Los Angeles,CA
 3235,M,18,4,87801,18-24,College/Grad Student,Socorro,NM
 3236,M,18,15,87111,18-24,Scientist,Albuquerque,NM
 3237,M,35,7,05401,35-44,Executive/Managerial,Burlington,VT
@@ -3405,7 +3393,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 3404,M,25,8,95380,25-34,Farmer,Turlock,CA
 3405,M,35,14,92084,35-44,Sales/Marketing,Vista,CA
 3406,F,25,7,85214,25-34,Executive/Managerial,Mesa,AZ
-3407,F,45,5,60050,45-49,Customer Service,Mchenry,IL
 3408,M,25,17,14830,25-34,Technician/Engineer,Corning,NY
 3409,M,25,4,48127,25-34,College/Grad Student,Dearborn Heights,MI
 3410,M,35,1,20653,35-44,Academic/Educator,Lexington Park,MD
@@ -4108,7 +4095,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 4107,F,25,0,23221,25-34,Other / Not Specified,Richmond,VA
 4108,M,35,17,77536,35-44,Technician/Engineer,Deer Park,TX
 4109,M,35,3,97202,35-44,Clerical/Admin,Portland,OR
-4110,F,45,7,41722,45-49,Executive/Managerial,Bulan,KY
 4111,M,25,15,32603,25-34,Scientist,Gainesville,FL
 4112,M,45,18,47129,45-49,Tradesman/Craftsman,Clarksville,IN
 4113,M,35,17,58503,35-44,Technician/Engineer,Bismarck,ND
@@ -4625,7 +4611,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 4625,M,25,7,92691,25-34,Executive/Managerial,Mission Viejo,CA
 4626,M,25,14,97219,25-34,Sales/Marketing,Portland,OR
 4627,M,56,1,45224,56+,Academic/Educator,Cincinnati,OH
-4628,F,56,6,23225,56+,Doctor/Health Care,Richmond,VA
 4629,F,18,4,94309,18-24,College/Grad Student,Palo Alto,CA
 4630,F,25,4,94610,25-34,College/Grad Student,Oakland,CA
 4631,M,18,4,94111,18-24,College/Grad Student,San Francisco,CA
@@ -4772,7 +4757,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 4772,M,56,17,03801,56+,Technician/Engineer,Portsmouth,NH
 4773,M,45,1,22314,45-49,Academic/Educator,Alexandria,VA
 4774,M,45,14,07458,45-49,Sales/Marketing,Saddle River,NJ
-4775,M,25,17,23462,25-34,Technician/Engineer,Virginia Beach,VA
 4776,F,25,3,46227,25-34,Clerical/Admin,Indianapolis,IN
 4777,M,25,2,46142,25-34,Artist,Greenwood,IN
 4778,M,25,0,46227,25-34,Other / Not Specified,Indianapolis,IN
@@ -5171,7 +5155,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 5171,M,56,17,92009,56+,Technician/Engineer,Carlsbad,CA
 5172,F,35,11,05602,35-44,Lawyer,Montpelier,VT
 5173,M,1,10,60423,Under 18,K-12 Student,Frankfort,IL
-5174,M,45,1,45208,45-49,Academic/Educator,Cincinnati,OH
 5175,F,35,9,33445,35-44,Homemaker,Delray Beach,FL
 5176,M,1,10,60423,Under 18,K-12 Student,Frankfort,IL
 5177,M,45,14,30005,45-49,Sales/Marketing,Alpharetta,GA
@@ -5255,7 +5238,6 @@ UserID,Gender,Age,Occupation,Zip_Code,Age_Group,Occupation_Name,City,State
 5255,M,1,10,55305,Under 18,K-12 Student,Hopkins,MN
 5256,M,25,16,30269,25-34,Self-Employed,Peachtree City,GA
 5257,F,25,2,10019,25-34,Artist,New York,NY
-5258,M,35,4,58369,35-44,College/Grad Student,Saint John,ND
 5259,M,25,6,94404,25-34,Doctor/Health Care,San Mateo,CA
 5260,M,35,7,78705,35-44,Executive/Managerial,Austin,TX
 5261,M,35,12,10025,35-44,Programmer,New York,NY
