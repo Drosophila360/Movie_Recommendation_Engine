@@ -5,5 +5,4 @@ __pycache__/
 users.dat
 ratings.dat
 movies.dat
-user_audit_metadata.csv
 trained_association_rules.csv
