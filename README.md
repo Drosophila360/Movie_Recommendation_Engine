@@ -1,6 +1,6 @@
 # Movie Recommendation Engine (FP-Growth)
 
-A modular movie recommendation pipeline built in Python using **FP-Growth association rule mining** (`mlxtend`) over user rating baskets, backed by strict data quality auditing, behavioral anomaly filtering, and rule persistence.
+A modular movie recommendation pipeline built in Python using **FP-Growth association rule mining** (`mlxtend`) over user rating baskets, backed by strict data quality auditing, behavioral anomaly filtering, leak-free hyperparameter evaluation, and rule persistence.
 
 ## 1. Define the Problem and Goals
 
@@ -9,7 +9,7 @@ A modular movie recommendation pipeline built in Python using **FP-Growth associ
   - Filtering out cold-start items and sparse/low-activity interactions that distort rule mining.
   - Separating genuine high-engagement users ("power users" and batch survey sign-ups) from automated bots or low-variance review-bombing accounts.
   - Standardizing messy user-submitted geographic fields (`Zip-code`) without losing valid user rating interactions.
-  - Balancing recommendation precision against rule coverage across confidence thresholds.
+  - Balancing recommendation precision, recall, hit rate, catalog diversity, and user coverage across support and confidence thresholds.
 
 ## 2. Collect and Prepare Data
 
@@ -21,7 +21,8 @@ A modular movie recommendation pipeline built in Python using **FP-Growth associ
   - `cleaned_users.csv`: User profiles with normalized zip/location attributes (with `User 4486` removed).
   - `user_audit_metadata.csv`: Separate audit table linked by `UserID` storing velocity/variance diagnostics (`ratings_per_minute`, `total_ratings`, `std_rating`) and audit flags (`Dropped_Spam_Bot`, `Flagged_Batch_Survey`, `Statistical_Activity_Outlier`, `Standard_User`) to avoid polluting production schemas.
   - `07_association_rule_mining.ipynb`: Notebook executing frequent itemset mining, rule generation, artifact export, and title decoding.
-  - `trained_association_rules.csv`: Persisted association rule set generated from the final training run.
+  - `08_evaluation_and_testing` (notebook/workflow): Leak-free evaluation and grid search (`min_support` × `min_confidence`) over `train_likes` and `test_likes`.
+  - `trained_association_rules.csv`: Persisted association rule set generated from the final full-dataset training run.
 
 ### Movie Catalog Cleaning & Feature Engineering
 - **Cold-Start Movie Removal:** Removed `178` movies (`4.58%` of the initial `3,884` catalog) with zero ratings (`0` interactions), bringing the catalog to `3,705` movies and preventing empty antecedent/consequent mappings.
@@ -49,21 +50,21 @@ A modular movie recommendation pipeline built in Python using **FP-Growth associ
 - **Stabilized Dataset Scale:** `995,118` ratings across `6,021` users and `3,043` movies.
 - **Transaction Binarization:** Mapped ratings `>= 4` to `1` (liked) and ratings `< 4` or unrated to `0`, cast to `bool` (`basket_matrix.astype(bool)`) to satisfy `mlxtend` boolean matrix performance requirements.
 
+## 3. Initial Model & Hyperparameter Rationale
 
-## 3. Choose and Train the Model
-
-### Algorithm & Hyperparameters
+### Algorithm & Initial Baseline Configuration
 - **Algorithm:** `mlxtend.frequent_patterns.fpgrowth` (`use_colnames=True`) followed by `association_rules(..., metric="confidence", min_threshold=0.60)`, sorted by `lift` descending.
 - **Why FP-Growth:** Builds a compact frequent-pattern tree instead of generating candidate itemsets iteratively, scaling efficiently across `6,021 x 3,043` user baskets.
-- **Why `min_support = 0.05` (5%):** Requires itemsets to appear in at least `5%` of user baskets (~`301` of `6,021` users), filtering out ultra-niche noise and keeping computation manageable.
-- **Why `min_threshold = 0.60` (60% Confidence):** Balances rule reliability and catalog coverage—avoiding the noisy rule explosion at `50%` (`2,058,388` rules) and the stricter coverage/empty-state trade-offs at `70%` (`764,177` rules) or `80%` (`336,411` rules, where rules can become overly blockbuster-heavy or sparse for niche items).
+- **Initial Baseline (`min_support = 0.05`, `min_threshold = 0.60`):** Selected as a conservative starting point requiring itemsets to appear in at least `5%` of baskets (~`301` of `6,021` users) with `>= 60%` conditional confidence before running split-based hyperparameter tuning.
 
 ### Core Evaluation Metrics
-- **Support:** Proportion of all user baskets containing both `antecedents` and `consequents` (global bundle frequency).
-- **Confidence:** Conditional probability that a user likes `consequents` given they like `antecedents` ($\ge 0.60$ in the final model).
-- **Lift:** Ratio of observed co-occurrence to expected co-occurrence under independence (`> 1.0` indicates positive association; values around `7–8.6` indicate strong affinity).
+- **Support:** Proportion of baskets containing both `antecedents` and `consequents`.
+- **Confidence:** Conditional probability that a user likes `consequents` given they like `antecedents`.
+- **Lift:** Ratio of observed co-occurrence to expected co-occurrence under independence (`> 1.0` indicates positive association; `lift` can also be used as a filter to avoid generic blockbuster bias).
+- **User Coverage:** Share of evaluated users receiving at least one rule-based recommendation from `train_likes`.
+- **Precision@K, Recall@K, Hit Rate@K, & Unique Movies:** Ranking relevance, hit likelihood, and catalog diversity across Top-5 and Top-10 recommendations against `test_likes`.
 
-### Final Training Results (`min_support = 0.05`, `min_threshold = 0.60`)
+### Initial Baseline Run (`min_support = 0.05`, `min_threshold = 0.60`)
 - **Frequent Itemsets Discovered:** `236,541`
 - **Association Rules Generated:** `1,337,122`
 
@@ -79,13 +80,76 @@ Top rules (sorted by `lift`):
 
 *(Note: `mlxtend` stores itemsets as `frozenset` objects—immutable, hashable sets—so rules can be cleanly indexed, compared, and serialized.)*
 
+## 4. Model Evaluation
 
-## 4. Persist and Decode Rules
+Association rule hyperparameters (`min_support` and `min_confidence`) were evaluated using FP-Growth on a leak-free train/test split (`train_likes` / `test_likes` across `6,016` evaluated users). Basket matrices were constructed with boolean indicators (`pd.crosstab(...) > 0`) to prevent warnings, and rule lookups were indexed by antecedent items for fast evaluation.
 
-Save the mined rules to `trained_association_rules.csv` and decode `MovieID` sets into human-readable movie titles using `cleaned_movies.csv`.
+### 1. Support Comparison (`min_confidence = 0.60`)
 
-### Sample Decoded Findings
-- **Strong Franchise Affinity:** Top rules cluster tightly around the *Wallace & Gromit* series (`1223` = *A Grand Day Out*, `1148` = *The Wrong Trousers*, `745` = *A Close Shave*), showing strong co-liking behavior across related releases.
-- **Rule 1055505:** If a user likes `['A Grand Day Out']`, they are likely to like `['A Close Shave', 'The Wrong Trousers']` (`support: 0.0502`, `confidence: 0.7330`, `lift: 8.5698`).
-- **Rule 1055504:** If a user likes `['The Wrong Trousers', 'A Grand Day Out']`, they are likely to like `['A Close Shave']` (`support: 0.0502`, `confidence: 0.8366`, `lift: 8.2303`).
-- **Rule 1055502:** If a user likes `['A Grand Day Out']`, they are likely to like `['A Close Shave']` (`support: 0.0538`, `confidence: 0.7864`, `lift: 7.7369`).
+Evaluated across `5%`, `3%`, and `2%` support on `6,016` users:
+
+| Metric | 5% Support | 3% Support | 2% Support |
+| :--- | :---: | :---: | :---: |
+| **Frequent Itemsets** | 5,618 | 47,848 | 292,689 |
+| **Association Rules** | 1,349 | 24,830 | 242,017 |
+| **Mining Runtime** | 32.69s | 92.02s | 306.68s |
+| **Indexed Antecedent Items** | 118 | 320 | 543 |
+| **User Rule Coverage** | 91.77% (5,521) | 97.86% (5,887) | 99.35% (5,977) |
+| **Unique Movies (Top-10)** | 29 | 51 | 93 |
+| **Precision@5** | 0.1868 | **0.1871** | 0.1727 |
+| **Recall@5** | 0.0565 | **0.0634** | 0.0595 |
+| **Hit Rate@5** | 0.5251 | **0.5580** | 0.5412 |
+| **Precision@10** | 0.1126 | **0.1619** | 0.1571 |
+| **Recall@10** | 0.0643 | 0.1001 | **0.1024** |
+| **Hit Rate@10** | 0.5472 | 0.6676 | **0.6905** |
+
+- **5% support** runs fast (`32.69s`) with high early precision, but leaves more users uncovered (`91.77%`) and recommends only `29` unique movies across Top-10.
+- **3% support** provides the strongest overall balance: `97.86%` user coverage, `51` unique Top-10 movies, best precision at Top-5 and Top-10, and `0.6676` Top-10 hit rate in `92.02s`.
+- **2% support** maximizes coverage (`99.35%`), catalog variety (`93` unique movies), `Recall@10` (`0.1024`), and `Hit Rate@10` (`0.6905`), but expands the rule set to `242,017` rules (`306.68s` mining time) and lowers precision (`0.1727` at Top-5, `0.1571` at Top-10).
+
+### 2. Confidence Sweep at `3%` Support (`47,848` Itemsets)
+
+Holding `min_support = 0.03` fixed across `6,016` users:
+
+| Metric | Confidence = 0.55 | Confidence = 0.60 | Confidence = 0.65 |
+| :--- | :---: | :---: | :---: |
+| **Association Rules** | 42,220 | 24,830 | 12,151 |
+| **Indexed Antecedent Items** | 397 | 320 | 250 |
+| **User Rule Coverage** | **99.53%** (5,988) | 97.86% (5,887) | 91.61% (5,511) |
+| **Unique Movies (Top-10)** | **69** | 51 | 37 |
+| **Precision@5** | 0.1760 | 0.1871 | **0.1923** |
+| **Recall@5** | 0.0587 | **0.0634** | 0.0583 |
+| **Hit Rate@5** | 0.5379 | **0.5580** | 0.5422 |
+| **Precision@10** | 0.1580 | **0.1619** | 0.1349 |
+| **Recall@10** | **0.1023** | 0.1001 | 0.0739 |
+| **Hit Rate@10** | **0.6893** | 0.6676 | 0.5811 |
+
+- **Confidence = 0.60** delivers the best overall trade-off: highest `Precision@10` (`0.1619`), `Recall@5` (`0.0634`), and `Hit Rate@5` (`0.5580`), with `97.86%` coverage and `51` unique Top-10 movies.
+- **Confidence = 0.65** edges up `Precision@5` (`0.1923`), but prunes half the rules (`12,151`) and drops Top-10 performance (`0.1349` precision, `0.5811` hit rate) as users run out of matching rules before 10 items.
+- **Confidence = 0.55** pushes coverage (`99.53%`), catalog breadth (`69` unique movies), and `Hit Rate@10` (`0.6893`) slightly higher at the cost of lower precision (`0.1760` at Top-5).
+
+### Final Production Selection
+
+Selected **`min_support = 0.03`** and **`min_confidence = 0.60`** for full-dataset retraining based on balanced precision, recall, hit rate, user coverage, catalog diversity, and runtime.
+
+## 5. Full-Dataset Retraining, Persistence & Decoded Rules
+
+### Final Production Training Run (`min_support = 0.03`, `min_confidence = 0.60`)
+- **Dataset & Basket Matrix:** Trained on positive interactions (`rating >= 4`) from `cleaned_ratings.csv`, producing a boolean basket matrix of shape `(6020, 3040)` in `5.13s`.
+- **Memory Guardrails Against Kernel OOM:** Capped frequent itemset length (`max_len=3`), freed intermediate objects immediately (`del` + `gc.collect()`), filtered to positive-lift rules (`lift > 1.0`), kept essential columns, and downcast metric floats to `float32` before sorting and export.
+- **Training Metrics & Runtime:**
+  - **Frequent Itemsets Mined:** `390,826` (`1,063.92s`)
+  - **Rules Generated (`lift > 1.0`):** `376,219` (`12.53s`)
+  - **Artifact Export (`trained_association_rules.csv`):** Saved in `8.84s` (**Total runtime: `1,090.42s`**)
+- **Persistence & Decoding:** Saved rules with clean comma-separated ID strings (`antecedents_ids` / `consequents_ids`) alongside metrics and decoded `MovieID` sets into human-readable movie titles via `cleaned_movies.csv`.
+
+### Top Decoded Production Rules (`3%` Support, `60%` Confidence)
+- **Franchise & Classic Pairing Strength:** Top rules at `3%` support capture high-lift series and classic pairings (`lift > 9.3`), spanning the *Dollars* westerns, classic Disney animation, *Star Trek: The Next Generation* films, and early *James Bond* releases.
+- **Rule 0:** If a user likes `['For a Few Dollars More']`, they are likely to like `['A Fistful of Dollars']` (`support: 0.0311`, `confidence: 0.7664`, `lift: 11.4768`).
+- **Rule 1:** If a user likes `['Sleeping Beauty']`, they are likely to like `['Cinderella']` (`support: 0.0355`, `confidence: 0.6837`, `lift: 11.2150`).
+- **Rule 2:** If a user likes `['Star Trek: Generations', 'Star Trek: First Contact']`, they are likely to like `['Star Trek: Insurrection']` (`support: 0.0370`, `confidence: 0.6194`, `lift: 9.8652`).
+- **Rule 3:** If a user likes `['Star Trek: First Contact', 'Star Trek: Insurrection']`, they are likely to like `['Star Trek: Generations']` (`support: 0.0370`, `confidence: 0.7194`, `lift: 9.4347`).
+- **Rule 4:** If a user likes `['Goldfinger', 'From Russia with Love']`, they are likely to like `['Dr. No']` (`support: 0.0394`, `confidence: 0.7226`, `lift: 9.3544`).
+
+### Earlier Baseline Reference (`min_support = 0.05`, `min_threshold = 0.60`)
+- Prior to split evaluation and `3%` support retraining, the initial `5%` support / `60%` confidence run discovered `236,541` frequent itemsets and `1,337,122` rules, surfacing strong *Wallace & Gromit* affinity rules (`1223` = *A Grand Day Out*, `1148` = *The Wrong Trousers*, `745` = *A Close Shave*).
