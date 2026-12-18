@@ -1,10 +1,10 @@
-# Movie Recommendation Engine (FP-Growth)
+# Hybrid Movie Recommendation Engine (FP-Growth + Content-Based Filtering)
 
-A modular movie recommendation pipeline built in Python using **FP-Growth association rule mining** (`mlxtend`) over user rating baskets, backed by strict data quality auditing, behavioral anomaly filtering, leak-free hyperparameter evaluation, and rule persistence.
+A modular hybrid movie recommendation system combining **FP-Growth association rule mining** (`mlxtend`) over user rating baskets with a content-based filtering (CBF) component built from movie metadata. The project preserves strict data quality auditing, behavioral anomaly filtering, leak-free FP-Growth evaluation, historical rule persistence, and master-catalog coverage for cold-start recommendations.
 
 ## 1. Define the Problem and Goals
 
-- **Objective:** Build a mathematically sound, bias-controlled movie recommendation system using association rule mining (FP-Growth) while keeping production datasets clean and preserving full auditability for downstream tasks and future model iterations (such as content-based filtering, collaborative filtering, or demographic segmentation).
+- **Objective:** Build a mathematically sound, bias-controlled hybrid recommendation system using FP-Growth and content-based filtering while keeping production datasets clean and preserving full auditability.
 - **Core Challenges Addressed:**
   - Filtering out cold-start items and sparse/low-activity interactions that distort rule mining.
   - Separating genuine high-engagement users ("power users" and batch survey sign-ups) from automated bots or low-variance review-bombing accounts.
@@ -14,18 +14,19 @@ A modular movie recommendation pipeline built in Python using **FP-Growth associ
 ## 2. Collect and Prepare Data
 
 ### Initial Baseline & Modular File Architecture
-- **Initial Dataset Baseline:** `1,000,158` ratings, `3,884` movies, and `6,039` users.
+- **Historical Initial Dataset Baseline:** `1,000,158` ratings, `3,884` movies, and `6,039` users. The movie count is superseded by the source-verified current count of `3,883` records, documented below.
 - **Production & Supporting Artifacts:**
-  - `cleaned_ratings.csv`: Master rating dataset retaining the full 1-to-5 star scale for structural integrity, EDA, and potential collaborative filtering (with `User 4486` purged).
-  - `cleaned_movies.csv`: Movie catalog metadata (`MovieID`, `Title`, `Year`, and one-hot encoded genre columns) used for item filtering and ID-to-title decoding.
-  - `cleaned_users.csv`: User profiles with normalized zip/location attributes (with `User 4486` removed).
+  - `cleaned_movies.csv`: Restored master movie catalog (`MovieID`, `Title`, `Year`, `Genres`, and one-hot encoded genre columns), including both long-tail and zero-interaction titles. It is not pruned for FP-Growth training.
+  - `cleaned_ratings.csv`: Bot-purged master ratings (full 1-to-5 scale); activity filtering is performed only in a private model view.
+  - `cleaned_users.csv`: All 6,039 non-bot user profiles, including users outside the FP-Growth activity view. Newly restored profiles without prior ZIP enrichment use `Unknown` for City/State.
+  - `src/`: Shared I/O, iterative filtering, FP-Growth training, and content-based feature helpers. `src/content_based.py` provides genre OHE, metadata TF-IDF, cosine item similarity, and preserves item ID alignment.
   - `user_audit_metadata.csv`: Separate audit table linked by `UserID` storing velocity/variance diagnostics (`ratings_per_minute`, `total_ratings`, `std_rating`) and audit flags (`Dropped_Spam_Bot`, `Flagged_Batch_Survey`, `Statistical_Activity_Outlier`, `Standard_User`) to avoid polluting production schemas.
   - `07_association_rule_mining.ipynb`: Notebook executing frequent itemset mining, rule generation, artifact export, and title decoding.
   - `08_evaluation_and_testing` (notebook/workflow): Leak-free evaluation and grid search (`min_support` × `min_confidence`) over `train_likes` and `test_likes`.
   - `trained_association_rules.csv`: Persisted association rule set generated from the final full-dataset training run.
 
 ### Movie Catalog Cleaning & Feature Engineering
-- **Cold-Start Movie Removal:** Removed `178` movies (`4.58%` of the initial `3,884` catalog) with zero ratings (`0` interactions), bringing the catalog to `3,705` movies and preventing empty antecedent/consequent mappings.
+- **Master Catalog:** `cleaned_movies.csv` retains all `3,883` rows from `movies.dat`, including `178` zero-interaction titles and the `662` long-tail titles previously excluded from the FP-Growth basket. The historical figure of `3,884` movies differs from the `3,883` rows in the available `.dat` source. The historical zero-interaction calculation (`3,705` interacted movies) remains valid. CBF can represent zero-interaction items through metadata; FP-Growth naturally omits items without eligible positive baskets.
 - **Duplicate Title Preservation:** Flagged `80` duplicate movie title occurrences; cross-referencing `Year` and `MovieID` confirmed these were distinct releases, remakes, or adaptations (for example, the `1961` vs. `1996` editions of *101 Dalmatians*). All `80` were retained under their unique `MovieID` keys.
 - **Multi-Genre One-Hot Encoding:** Converted pipe-separated multi-genre strings into one-hot encoded (OHE) columns in `cleaned_movies.csv`. While association rule mining treats items as discrete behavioral units, OHE features remain available for EDA and content-based filtering.
 
@@ -33,24 +34,24 @@ A modular movie recommendation pipeline built in Python using **FP-Growth associ
 - **Anomalies Identified:** Unvalidated entries including fake/dummy codes (e.g., `12345`, `34567`, `98765`), non-standard lengths/formats (e.g., `2020010`, `5849574`), and unassigned/non-US codes (e.g., `21559`, `45904`).
 - **Resolution Pipeline:**
   - Extracted/trimmed 5-digit prefixes (`Zip_Code.str[:5]`) and mapped valid US zip codes to `City`, `State`, and broader US `Region` (by first digit) without dropping user rating histories.
-  - Imputed `City`, `State`, and `Region` as `'Unknown'` for `90` users with invalid, dummy, or unmapped codes.
+  - The historical ZIP-enrichment run imputed `City`, `State`, and `Region` as `'Unknown'` for `90` users with invalid, dummy, or unmapped codes. The current 6,039-user master has `108` profiles with `Unknown` City/State because `18` restored profiles had no saved location enrichment; those profiles remain in the master user table.
 
 ### User Behavioral Outliers & Velocity Auditing
 - **Activity Volume Distribution:** Mean rating count was `165.60` vs. a median of `96.00` (right-skewed). Using the IQR upper fence ($\text{Q3} + 1.5 \times \text{IQR} = 208 + 1.5 \times 164 = 454.00$), `475` users (`7.86%`) exceeded `454` ratings, including `40` extreme power users above `1,000` ratings (peaking with `User 4169` at `2,314` ratings).
 - **Power Users Retained:** The `40` extreme outliers had low rating velocity (average `< 0.01` ratings/min) and normal rating spread ($\sigma \approx 0.61 - 1.17$), indicating genuine high-engagement users rather than bots.
 - **Velocity Audit (`> 10 ratings/min`):** Flagged `9` high-velocity accounts:
-  - **Purged (`User 4486`):** Recorded `51` ratings in under 3 minutes (`17.28` ratings/min) with near-constant 1-star ratings ($\mu = 1.058$, $\sigma = 0.310$). Flagged as automated review-bombing/bot behavior; all `51` ratings and the user record were removed from `cleaned_ratings.csv` and `cleaned_users.csv` (and logged in `user_audit_metadata.csv`).
+  - **Purged (`User 4486`):** Recorded `51` ratings in under 3 minutes (`17.28` ratings/min) with near-constant 1-star ratings ($\mu = 1.058$, $\sigma = 0.310$). Flagged as automated review-bombing/bot behavior; all `51` ratings and the user record were removed from `cleaned_ratings.csv` and `cleaned_users.csv`. User 4486 was also removed from `user_audit_metadata.csv` by design, so no audit row or `Dropped_Spam_Bot` flag remains for this user.
   - **Retained (`8` users):** Exhibited healthy rating variance ($\sigma \approx 0.91 - 1.60$) and preference means ($\mu \approx 2.08 - 3.63$), consistent with batch onboarding/survey submissions rather than noise.
 
 ### Iterative Quality Filtering & Binarization
-- **Iterative Convergence Filtering:** Enforced a dual minimum of `>= 20` ratings per user and `>= 20` ratings per movie until convergence:
-  - Purged `5,040` ratings.
-  - Pruned `662` obscure long-tail movies.
-  - Removed `18` inactive users who fell below the threshold after movie pruning.
-- **Stabilized Dataset Scale:** `995,118` ratings across `6,021` users and `3,043` movies.
-- **Transaction Binarization:** Mapped ratings `>= 4` to `1` (liked) and ratings `< 4` or unrated to `0`, cast to `bool` (`basket_matrix.astype(bool)`) to satisfy `mlxtend` boolean matrix performance requirements.
+- **Historical Iterative Convergence Result (superseded as master data):** The former 20/20 user/movie convergence filtering purged `5,040` ratings, pruned `662` long-tail movies, and removed `18` users. These figures and the resulting training scale remain reproducible; the filtering now runs inside the FP-Growth pipeline and never rewrites the master CSVs.
+- **Current Master Dataset Scale:** `1,000,158` ratings, `6,039` users, and `3,883` catalog movies after the 51 ratings and profile for User 4486 are excluded. Those ratings cover `3,705` distinct movies; `178` catalog items have no interactions.
+- **FP-Growth Training View:** Default 20/20 convergence produces `995,118` ratings across `6,021` users and `3,043` movies, matching the prior mined basket. Ratings `>= 4` become positive boolean basket entries; other ratings are absent/false.
+- **CBF cold-start handling:** Metadata features can be built for all catalog entries, including the 178 without ratings. Such items have no collaborative interaction history; content similarity can still be computed when genre/title metadata is available. No CBF evaluation results are claimed.
 
-## 3. Initial Model & Hyperparameter Rationale
+## 3. FP-Growth Component: Model & Hyperparameter Rationale
+
+Shared implementations are in `src/`; notebooks are orchestration and analysis entry points. `src.filtering.converge_min_activity` creates a copy for model-specific activity thresholds, while `src.fpgrowth.train_rules` builds boolean baskets and applies configured support, confidence, length, and lift settings. The rule export refuses to overwrite an existing artifact unless explicitly enabled. Fixed input data and explicit evaluation seed (`42`) support reproducibility.
 
 ### Algorithm & Initial Baseline Configuration
 - **Algorithm:** `mlxtend.frequent_patterns.fpgrowth` (`use_colnames=True`) followed by `association_rules(..., metric="confidence", min_threshold=0.60)`, sorted by `lift` descending.
@@ -80,7 +81,7 @@ Top rules (sorted by `lift`):
 
 *(Note: `mlxtend` stores itemsets as `frozenset` objects—immutable, hashable sets—so rules can be cleanly indexed, compared, and serialized.)*
 
-## 4. Model Evaluation
+## 4. FP-Growth Component Evaluation
 
 Association rule hyperparameters (`min_support` and `min_confidence`) were evaluated using FP-Growth on a leak-free train/test split (`train_likes` / `test_likes` across `6,016` evaluated users). Basket matrices were constructed with boolean indicators (`pd.crosstab(...) > 0`) to prevent warnings, and rule lookups were indexed by antecedent items for fast evaluation.
 
@@ -132,12 +133,12 @@ Holding `min_support = 0.03` fixed across `6,016` users:
 
 Selected **`min_support = 0.03`** and **`min_confidence = 0.60`** for full-dataset retraining based on balanced precision, recall, hit rate, user coverage, catalog diversity, and runtime.
 
-## 5. Full-Dataset Retraining, Persistence & Decoded Rules
+## 5. FP-Growth Retraining, Persistence & Decoded Rules
 
 ### Final Production Training Run (`min_support = 0.03`, `min_confidence = 0.60`)
 - **Dataset & Basket Matrix:** Trained on positive interactions (`rating >= 4`) from `cleaned_ratings.csv`, producing a boolean basket matrix of shape `(6020, 3040)` in `5.13s`.
-- **Memory Guardrails Against Kernel OOM:** Capped frequent itemset length (`max_len=3`), freed intermediate objects immediately (`del` + `gc.collect()`), filtered to positive-lift rules (`lift > 1.0`), kept essential columns, and downcast metric floats to `float32` before sorting and export.
-- **Training Metrics & Runtime:**
+- **Memory Guardrails in the Refactored Training Helper:** `src/fpgrowth.py` caps itemset length (`max_len=3`), frees baskets, itemsets, and temporary tables between stages (`del` + `gc.collect()`), filters to positive-lift rules (`lift > 1.0`), keeps essential rule columns, and downcasts metric floats to `float32` before title decoding and sorting. These safeguards apply to future runs; the historical run below was not repeated after the helper refactor.
+- **Historical Training Metrics & Runtime (recorded):**
   - **Frequent Itemsets Mined:** `390,826` (`1,063.92s`)
   - **Rules Generated (`lift > 1.0`):** `376,219` (`12.53s`)
   - **Artifact Export (`trained_association_rules.csv`):** Saved in `8.84s` (**Total runtime: `1,090.42s`**)
@@ -153,3 +154,18 @@ Selected **`min_support = 0.03`** and **`min_confidence = 0.60`** for full-datas
 
 ### Earlier Baseline Reference (`min_support = 0.05`, `min_threshold = 0.60`)
 - Prior to split evaluation and `3%` support retraining, the initial `5%` support / `60%` confidence run discovered `236,541` frequent itemsets and `1,337,122` rules, surfacing strong *Wallace & Gromit* affinity rules (`1223` = *A Grand Day Out*, `1148` = *The Wrong Trousers*, `745` = *A Close Shave*).
+
+## 6. Content-Based Filtering Preparation
+
+The master catalog retains all 3,883 MovieLens movie records, including 178 movies with no rating interactions and 662 titles excluded from the historical FP-Growth basket. `cleaned_movies.csv` contains normalized title, year, genre text, and genre one-hot columns. `src/content_based.py` offers reusable `genre_features`, `tfidf_metadata`, and cosine `item_similarity` interfaces. Feature builders preserve MovieID alignment so a recommender can return metadata-only cold-start titles. These are preparation interfaces only: no CBF model, ranking evaluation, or fabricated performance result is included.
+
+Raw inputs available in this workspace are `movies.dat`, `ratings.dat`, and `users.dat`; the full catalog and bot-purged ratings were restored from these sources. `user_audit_metadata.csv` was retained unchanged. Per the project owner, User 4486 was deliberately removed from this audit file, so the current file has no corresponding row or quality flag. The detailed behavior and purge rationale remain documented above; no replacement audit record was synthesized. The TMDB CSVs remain supplemental metadata sources and are not silently joined to MovieLens IDs.
+
+
+## 7. Content-Based Filtering Evaluation Results
+
+**Status: Pending.** The metadata feature builders and item-similarity interface are preparation scaffolding. CBF evaluation metrics will be recorded here after a defined evaluation protocol and model run; no CBF performance results are available yet.
+
+## 8. Hybrid Evaluation Results
+
+**Status: Pending.** Hybrid recommendation results will be recorded here after FP-Growth and CBF candidate generation and ranking are combined under a documented evaluation protocol. No hybrid performance results are available yet.
